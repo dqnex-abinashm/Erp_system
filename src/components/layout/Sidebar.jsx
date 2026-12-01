@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import logoImg from '../../assets/logo.png';
+import { useAuth } from '../../context/AuthContext';
+import { getDefaultRoute, hasModuleAccess } from '../../utils/rolePermissions';
 import { 
   LayoutDashboard,
   User,
@@ -20,19 +22,19 @@ import {
 } from 'lucide-react';
 
 const sidebarItems = [
-  { name: 'Dashboard',       icon: LayoutDashboard, path: '/' },
-  { name: 'Customer',        icon: User,            path: '/customers' },
-  { name: 'Sales',           icon: Users,           path: '/sales' },
-  { name: 'Vendors',         icon: UserCog,         path: '/vendors' },
-  { name: 'Purchase',        icon: ShoppingCart,    path: '/purchase' },
-  { name: 'Inventory',       icon: Network,         path: '/inventory' },
-  { name: 'Machine',         icon: Settings,        path: '/machine' },
-  { name: 'Production',      icon: Monitor,         path: '/production' },
-  { name: 'Supply Chain',    icon: Truck,           path: '/supply-chain' },
-  { name: 'Accounting',      icon: ClipboardList,   path: '/accounting' },
-  { name: 'HRMS',            icon: UserPlus,        path: '/hrms' },
-  { name: 'User Management', icon: ShieldCheck,     path: '/user-management' },
-  { name: 'Report',          icon: FileText,        path: '/report' },
+  { name: 'Dashboard',       icon: LayoutDashboard, path: '/',                module: 'dashboard' },
+  { name: 'Customer',        icon: User,            path: '/customers',       module: 'customers' },
+  { name: 'Sales',           icon: Users,           path: '/sales',           module: 'sales' },
+  { name: 'Vendors',         icon: UserCog,         path: '/vendors',         module: 'vendors' },
+  { name: 'Purchase',        icon: ShoppingCart,    path: '/purchase',        module: 'purchase' },
+  { name: 'Inventory',       icon: Network,         path: '/inventory',       module: 'inventory' },
+  { name: 'Machine',         icon: Settings,        path: '/machine',         module: 'machine' },
+  { name: 'Production',      icon: Monitor,         path: '/production',      module: 'production_any' },
+  { name: 'Supply Chain',    icon: Truck,           path: '/supply-chain',    module: 'supply_chain' },
+  { name: 'Accounting',      icon: ClipboardList,   path: '/accounting',      module: 'accounting' },
+  { name: 'HRMS',            icon: UserPlus,        path: '/hrms',            module: 'hrms' },
+  { name: 'User Management', icon: ShieldCheck,     path: '/user-management', module: 'user_management' },
+  { name: 'Report',          icon: FileText,        path: '/report',          module: 'report' },
 ];
 
 /*
@@ -79,6 +81,13 @@ const CroppedLogo = ({ region, height }) => {
 
 const Sidebar = () => {
   const [collapsed, setCollapsed] = useState(false);
+  const { user } = useAuth();
+
+  const visibleItems = useMemo(
+    () => sidebarItems.filter((item) => hasModuleAccess(user, item.module)),
+    [user]
+  );
+  const homePath = getDefaultRoute(user) || '/';
 
   return (
     <aside
@@ -91,7 +100,7 @@ const Sidebar = () => {
     >
       {/* Logo / Brand */}
       <Link
-        to="/"
+        to={homePath}
         className="flex items-center flex-shrink-0 border-b border-[#e8ecef] h-[52px] hover:bg-gray-50/50 cursor-pointer"
         style={{
           padding: collapsed ? '0' : '0 20px',
@@ -116,12 +125,13 @@ const Sidebar = () => {
           transition: 'padding 0.3s ease',
         }}
       >
-        {sidebarItems.map((item, index) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
-              key={index}
+              key={item.path}
               to={item.path}
+              end={item.path === '/'}
               title={collapsed ? item.name : ''}
               className={({ isActive }) => `
                 flex items-center rounded-[8px] mb-2 text-[14px] font-semibold whitespace-nowrap transition-all duration-200

@@ -5,6 +5,8 @@ import {
   SlidersHorizontal, GripVertical,
 } from 'lucide-react';
 import { getManufacturingOrderList } from '../../services/manufacturingOrderListApi';
+import { useAuth } from '../../context/AuthContext';
+import { isProductionJobOnly } from '../../utils/rolePermissions';
 
 const tabs = ['Manufacturing Order', 'Job Cards'];
 
@@ -97,8 +99,19 @@ const ProductionPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const btnRef = useRef(null);
+  const { user } = useAuth();
+  const jobOnly = isProductionJobOnly(user);
+  const visibleTabs = jobOnly ? ['Job Cards'] : tabs;
 
-  const [activeTab, setActiveTab] = useState(location.state?.tab || 'Manufacturing Order');
+  const [activeTab, setActiveTab] = useState(
+    jobOnly ? 'Job Cards' : (location.state?.tab || 'Manufacturing Order')
+  );
+
+  useEffect(() => {
+    if (jobOnly && activeTab !== 'Job Cards') {
+      setActiveTab('Job Cards');
+    }
+  }, [jobOnly, activeTab]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [filters, setFilters] = useState({});
   const [menuOpen, setMenuOpen] = useState(false);
@@ -362,7 +375,7 @@ const ProductionPage = () => {
       {/* Sub Navigation */}
       <div className="bg-white border border-gray-200 rounded-xl shadow-sm shrink-0 px-8">
         <nav className="flex space-x-1">
-          {tabs.map((tab) => (
+          {visibleTabs.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}

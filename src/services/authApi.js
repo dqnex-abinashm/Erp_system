@@ -79,6 +79,17 @@ export const authApi = {
   },
 
   /**
+   * Fetch current authenticated user profile & latest roles
+   */
+  getMe: async (token) => {
+    const response = await axios.get(`${BASE_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: 8000,
+    });
+    return response.data;
+  },
+
+  /**
    * Logout active backend session
    */
   logout: async (token) => {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Calendar, CalendarDays, HelpCircle, Bell, LogOut, ChevronDown, Shield } from 'lucide-react';
 import { formatDate, formatTime } from '../../utils/helpers';
 import { useAuth } from '../../context/AuthContext';
+import { hasModuleAccess } from '../../utils/rolePermissions';
 
 const Header = ({ searchQuery, setSearchQuery }) => {
   const navigate = useNavigate();
@@ -129,24 +130,26 @@ const Header = ({ searchQuery, setSearchQuery }) => {
           </linearGradient>
         </svg>
 
-        {/* Calendar Icon */}
-        <button
-          onClick={() => navigate('/calendar')}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            padding: '4px',
-            borderRadius: '6px',
-            transition: 'opacity 0.2s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
-          onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-        >
-          <CalendarDays style={{ width: '24px', height: '24px' }} color="url(#calendarGradient)" strokeWidth={2.2} />
-        </button>
+        {/* Calendar Icon (only for roles with calendar access) */}
+        {hasModuleAccess(user, 'calendar') && (
+          <button
+            onClick={() => navigate('/calendar')}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              padding: '4px',
+              borderRadius: '6px',
+              transition: 'opacity 0.2s',
+            }}
+            onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
+            onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+          >
+            <CalendarDays style={{ width: '24px', height: '24px' }} color="url(#calendarGradient)" strokeWidth={2.2} />
+          </button>
+        )}
 
         {/* Help Icon */}
         <button
@@ -293,7 +296,9 @@ const Header = ({ searchQuery, setSearchQuery }) => {
                   }}
                 >
                   <Shield style={{ width: '10px', height: '10px' }} />
-                  {user?.role || 'Administrator'}
+                  {Array.isArray(user?.roles) && user.roles.length > 0
+                    ? user.roles.join(', ')
+                    : user?.role || 'Administrator'}
                 </div>
               </div>
 

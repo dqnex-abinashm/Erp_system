@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronDown, Plus, MoreHorizontal, Cpu, Play, Pause, CheckSquare, Clock, User, Check, Droplets, Gauge, X, Layers, Ruler, FlaskConical, Droplet } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { isProductionJobOnly } from '../../utils/rolePermissions';
 
 const tabs = ['Manufacturing Order', 'Job Cards'];
 
@@ -29,6 +31,8 @@ const MachineIcon = ({ className }) => (
 const CorrugatorJobDetailsPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { user } = useAuth();
+  const visibleTabs = isProductionJobOnly(user) ? ['Job Cards'] : tabs;
   const [activeTab, setActiveTab] = useState('Job Cards');
   const [isChecklistModalOpen, setIsChecklistModalOpen] = useState(false);
 
@@ -38,7 +42,7 @@ const CorrugatorJobDetailsPage = () => {
       {/* Sub Navigation */}
       <div className="bg-white border border-gray-200 rounded-xl shadow-sm shrink-0 px-6">
         <nav className="flex space-x-1">
-          {tabs.map(tab => (
+          {visibleTabs.map(tab => (
             <button
               key={tab}
               onClick={() => {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authApi } from '../services/authApi';
 
 const AuthContext = createContext(null);
@@ -15,6 +15,31 @@ export const AuthProvider = ({ children }) => {
 
   const [token, setToken] = useState(() => localStorage.getItem('erp_auth_token') || null);
   const [loading, setLoading] = useState(false);
+
+  // Keep user roles & profile synced with backend on reload
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    authApi
+      .getMe(token)
+      .then((res) => {
+        if (active && res?.success && res?.data?.user) {
+          setUser(res.data.user);
+          localStorage.setItem('erp_auth_user', JSON.stringify(res.data.user));
+        }
+      })
+      .catch((err) => {
+        if (active && err?.response?.status === 401) {
+          setUser(null);
+          setToken(null);
+          localStorage.removeItem('erp_auth_user');
+          localStorage.removeItem('erp_auth_token');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   /**
    * Step 1: Validate credentials and request OTP
@@ -48,7 +73,7 @@ export const AuthProvider = ({ children }) => {
         setToken(authToken);
         localStorage.setItem('erp_auth_user', JSON.stringify(loggedUser));
         localStorage.setItem('erp_auth_token', authToken);
-        return { success: true };
+        return { success: true, user: loggedUser };
       }
       return { success: false, message: result.message || 'OTP verification failed' };
     } catch (error) {

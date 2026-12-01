@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { canAccessPath, getDefaultRoute } from '../../utils/rolePermissions';
 import logoImg from '../../assets/logo.png';
 import { 
   Mail, 
@@ -23,7 +24,7 @@ import {
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { initiateLogin, verifyOtpAndLogin, resendOtpCode, isAuthenticated, loading } = useAuth();
+  const { user, initiateLogin, verifyOtpAndLogin, resendOtpCode, isAuthenticated, loading } = useAuth();
 
   // Step state: 1 = Email + Password, 2 = OTP Verification
   const [step, setStep] = useState(1);
@@ -50,10 +51,13 @@ const LoginPage = () => {
 
   // Redirect if already logged in
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate(from, { replace: true });
+    if (isAuthenticated && user) {
+      const target = from && from !== '/' && canAccessPath(user, from)
+        ? from
+        : getDefaultRoute(user) || '/';
+      navigate(target, { replace: true });
     }
-  }, [isAuthenticated, navigate, from]);
+  }, [isAuthenticated, user, navigate, from]);
 
   // Resend countdown timer
   useEffect(() => {
@@ -171,7 +175,11 @@ const LoginPage = () => {
     setIsSubmitting(false);
 
     if (result.success) {
-      navigate(from, { replace: true });
+      const loggedUser = result.user || user;
+      const target = from && from !== '/' && canAccessPath(loggedUser, from)
+        ? from
+        : getDefaultRoute(loggedUser) || '/';
+      navigate(target, { replace: true });
     } else {
       setError(result.message || 'Invalid or expired OTP code. Please try again.');
     }
