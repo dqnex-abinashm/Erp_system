@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Search, Plus, MoreHorizontal, Mail, ExternalLink, ChevronUp, ChevronDown, Edit, X, Calendar, Download } from 'lucide-react';
+import { Search, Plus, MoreHorizontal, Mail, ExternalLink, ChevronUp, ChevronDown, Edit, X, Calendar, Download, Package } from 'lucide-react';
 import {
   getVendorDetails,
   getVendorCommercialTerms,
@@ -9,6 +9,51 @@ import {
 } from '../../services/vendorDetailsApi';
 import { getVendors } from '../../services/vendorlistApi';
 
+
+const CURRENCY_SYMBOLS = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED ', AUD: 'A$', CAD: 'C$' };
+
+// Shows an amount in the vendor's own currency (INR keeps Indian grouping)
+const formatMoney = (value, code = 'INR') => {
+  const c = code || 'INR';
+  const symbol = CURRENCY_SYMBOLS[c] !== undefined ? CURRENCY_SYMBOLS[c] : `${c} `;
+  return `${symbol}${Number(value || 0).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US', {
+    maximumFractionDigits: 2,
+  })}`;
+};
+
+const currencyLabel = (code) => {
+  if (!code) return '-';
+  return CURRENCY_SYMBOLS[code] ? `${code} (${CURRENCY_SYMBOLS[code].trim()})` : code;
+};
+
+const formatDate = (value) => {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
+};
+
+const BILL_STATUS_STYLE = {
+  PAID: 'bg-[#dcfce7] text-[#16a34a]',
+  OVERDUE: 'bg-[#fee2e2] text-[#ef4444]',
+  PENDING: 'bg-[#fde68a] text-[#b45309]',
+};
+
+const REEL_PAGE_SIZE = 10;
+
+const DELIVERY_STATUS_STYLE = {
+  DELIVERED: 'bg-[#dcfce7] text-[#16a34a]',
+  RECEIVED: 'bg-[#dcfce7] text-[#16a34a]',
+  CLOSED: 'bg-[#dcfce7] text-[#16a34a]',
+  PENDING: 'bg-[#fde68a] text-[#b45309]',
+  PARTIAL: 'bg-[#ffedd5] text-[#d97706]',
+  CANCELLED: 'bg-[#fee2e2] text-[#ef4444]',
+};
+
+const formatStatusLabel = (v) => {
+  const t = String(v || 'Pending').replace(/_/g, ' ').toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 const VendorDetailsPage = () => {
   const { id: vendorId } = useParams();
@@ -27,6 +72,8 @@ const VendorDetailsPage = () => {
   const [commercialTerms, setCommercialTerms] = useState(null);
   const [orderHistory, setOrderHistory] = useState([]);
   const [reelSpecs, setReelSpecs] = useState([]);
+  const [reelSearch, setReelSearch] = useState('');
+  const [reelPage, setReelPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,7 +118,11 @@ const VendorDetailsPage = () => {
 
     try {
       const orders = await getVendorOrderHistory(id);
-      setOrderHistory(orders.data || []);
+      // Accept either a plain array or a { rows } / { data } wrapper.
+      const list = Array.isArray(orders.data)
+        ? orders.data
+        : (orders.data?.rows || orders.data?.data || []);
+      setOrderHistory(list);
     } catch (e) {
       console.error('Failed to fetch orders:', e);
     }
@@ -142,7 +193,7 @@ const VendorDetailsPage = () => {
                 {v.displayName || v.display_name || v.name}
               </h3>
               <div className="text-right">
-                <span className="text-[14px] font-bold text-[#111827]">₹{v.payable || v.opening_balance || '0.00'}</span>
+                <span className="text-[14px] font-bold text-[#111827]">{formatMoney(v.payable ?? v.opening_balance ?? 0, v.currencyCode)}</span>
               </div>
             </div>
           ))}
@@ -182,7 +233,7 @@ const VendorDetailsPage = () => {
             <div className="flex gap-3 overflow-x-auto pb-2 hide-scrollbar">
               <div className="bg-[#f8fafc] rounded-[10px] p-3 min-w-[120px] border border-gray-100 flex-1">
                 <div className="text-[10px] text-gray-500 font-semibold mb-1 truncate">Total Purchase Value</div>
-                <div className="text-[18px] font-bold text-[#1a233a]">₹{summary?.lifetimeValue || '0'}</div>
+                <div className="text-[18px] font-bold text-[#1a233a]">{formatMoney(summary?.lifetimeValue, vendor.currencyCode)}</div>
                 <div className="text-[9.5px] text-gray-400 mt-1 font-medium truncate">Lifetime</div>
               </div>
               <div className="bg-[#f8fafc] rounded-[10px] p-3 min-w-[120px] border border-gray-100 flex-1">
@@ -192,7 +243,7 @@ const VendorDetailsPage = () => {
               </div>
               <div className="bg-[#f8fafc] rounded-[10px] p-3 min-w-[120px] border border-gray-100 flex-1">
                 <div className="text-[10px] text-gray-500 font-semibold mb-1 truncate">Outstanding Balance</div>
-                <div className="text-[18px] font-bold text-[#1a233a]">₹{summary?.outstandingBalance || '0.00'}</div>
+                <div className="text-[18px] font-bold text-[#1a233a]">{formatMoney(summary?.outstandingBalance, vendor.currencyCode)}</div>
               </div>
             </div>
           </div>
@@ -203,7 +254,7 @@ const VendorDetailsPage = () => {
         <div className="bg-white flex-1 flex flex-col overflow-hidden border border-gray-100 rounded-[20px] shadow-sm">
           {/* Tabs */}
           <div className="flex gap-6 px-3 lg:px-4 pt-3 shrink-0 border-b border-gray-100">
-            {['Overview', 'Commercial Terms', 'Box Specification', 'Order History'].map((tab) => (
+            {['Overview', 'Commercial Terms', 'Reel Specification', 'Order History'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -264,6 +315,21 @@ const VendorDetailsPage = () => {
                             <span className="font-bold text-[#1a233a]">{vendor.vendorType || '-'}</span>
                           </div>
                           <div className="grid grid-cols-[120px_1fr] items-center text-[13px]">
+                            <span className="text-gray-400 font-medium">Website</span>
+                            <span className="font-bold text-[#1a233a]">
+                              {vendor.website ? (
+                                <a
+                                  href={/^https?:\/\//i.test(vendor.website) ? vendor.website : `https://${vendor.website}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="hover:underline break-all"
+                                >
+                                  {vendor.website}
+                                </a>
+                              ) : '-'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-[120px_1fr] items-center text-[13px]">
                             <span className="text-gray-400 font-medium">PAN</span>
                             <span className="font-bold text-[#1a233a]">{vendor.pan || '-'}</span>
                           </div>
@@ -279,19 +345,24 @@ const VendorDetailsPage = () => {
                       </div>
 
                       {/* Payment Details Card */}
-                      <div className="bg-white rounded-[12px] border border-gray-100 shadow-sm p-5 relative">
+                      <div className="bg-white rounded-[12px] border border-gray-100 shadow-sm p-5 relative flex flex-col h-full">
                         <div className="border-b border-gray-100 pb-3 mb-4">
                           <h3 className="text-[15px] font-bold tracking-wide bg-gradient-to-r from-[#ff7a59] via-[#d54a88] to-[#402de8] bg-clip-text text-transparent inline-block">Payment Details</h3>
                         </div>
 
-                        <div className="space-y-3 mt-[44px]">
+                        {/* rows start level with "Vendor Type" and end level with "MSME Register" */}
+                        <div className="flex-1 flex flex-col justify-between mt-[60px]">
+                          <div className="grid grid-cols-[140px_1fr] items-center text-[13px]">
+                            <span className="text-gray-400 font-medium">Vendor Region</span>
+                            <span className="font-bold text-[#1a233a]">{vendor.salesRegionId || '-'}</span>
+                          </div>
                           <div className="grid grid-cols-[140px_1fr] items-center text-[13px]">
                             <span className="text-gray-400 font-medium">Currency</span>
-                            <span className="font-bold text-[#1a233a]">{vendor.currencyCode || 'INR - Indian Rupee'}</span>
+                            <span className="font-bold text-[#1a233a]">{currencyLabel(vendor.currencyCode || 'INR')}</span>
                           </div>
                           <div className="grid grid-cols-[140px_1fr] items-center text-[13px]">
                             <span className="text-gray-400 font-medium">Opening Balance</span>
-                            <span className="font-bold text-[#1a233a]">₹{vendor.openingBalance || '0.00'}</span>
+                            <span className="font-bold text-[#1a233a]">{formatMoney(vendor.openingBalance, vendor.currencyCode)}</span>
                           </div>
                           <div className="grid grid-cols-[140px_1fr] items-center text-[13px]">
                             <span className="text-gray-400 font-medium">Payment Terms</span>
@@ -415,97 +486,142 @@ const VendorDetailsPage = () => {
                     </div>
                     <div className="bg-[#f7fbff] border border-blue-100 rounded-[8px] p-4 flex flex-col justify-center">
                       <div className="text-[12px] text-gray-800 font-medium mb-1">Currency</div>
-                      <div className="text-[16px] font-medium text-black">{vendor?.currencyCode || commercialTerms?.currency || 'INR - Indian Rupee'}</div>
+                      <div className="text-[16px] font-medium text-black">{currencyLabel(vendor?.currencyCode || commercialTerms?.currencyCode || 'INR')}</div>
                     </div>
                     <div className="bg-[#f7fbff] border border-blue-100 rounded-[8px] p-4 flex flex-col justify-center">
                       <div className="text-[12px] text-gray-800 font-medium mb-1">Payable Outstanding</div>
-                      <div className="text-[16px] font-medium text-black">₹{vendor?.openingBalance || commercialTerms?.outstandingBalance || '0.00'}</div>
+                      <div className="text-[16px] font-medium text-black">{formatMoney(vendor?.openingBalance ?? commercialTerms?.outstandingBalance, vendor?.currencyCode)}</div>
                     </div>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-blue-50 rounded-[12px] p-5 shadow-sm">
+                  <h3 className="text-[15px] font-bold tracking-wide bg-gradient-to-r from-[#ff7a59] via-[#d54a88] to-[#402de8] bg-clip-text text-transparent inline-block mb-3">Recent Payment Activity</h3>
+                  <div className="border border-gray-100 rounded-lg overflow-hidden">
+                    <div className="grid grid-cols-4 px-4 py-2.5 text-[11px] font-medium text-gray-400 bg-gray-50/60 border-b border-gray-100">
+                      <div>Bill No.</div>
+                      <div>Amount</div>
+                      <div>Due Date</div>
+                      <div className="text-right">Status</div>
+                    </div>
+                    {(commercialTerms?.paymentActivity || []).length === 0 && (
+                      <div className="px-4 py-6 text-center text-[12px] text-gray-400">No recent payment activity.</div>
+                    )}
+                    {(commercialTerms?.paymentActivity || []).map((bill, idx) => {
+                      const status = String(bill.status || 'Pending');
+                      return (
+                        <div key={bill.billId || idx} className="grid grid-cols-4 items-center px-4 py-3 text-[12px] text-[#1a233a] border-b last:border-b-0 border-gray-50">
+                          <div className="font-medium">{bill.billNumber || '-'}</div>
+                          <div className="font-medium">{formatMoney(bill.amount, vendor.currencyCode)}</div>
+                          <div className="font-medium">{formatDate(bill.dueDate)}</div>
+                          <div className="text-right">
+                            <span className={`inline-flex px-3 py-0.5 rounded-full text-[10px] font-semibold ${BILL_STATUS_STYLE[status.toUpperCase()] || 'bg-gray-100 text-gray-500'}`}>
+                              {status}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Tab Content - Box Specification */}
-            {activeTab === 'Box Specification' && (
-              <div className="space-y-6">
-                <h3 className="text-[15px] font-bold tracking-wide bg-gradient-to-r from-[#ff7a59] via-[#d54a88] to-[#402de8] bg-clip-text text-transparent inline-block">Material Supplied (3)</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Card 1 */}
-                  <div className="bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm flex flex-col hover:border-[#ea580c] hover:shadow-md transition-all cursor-pointer">
-                    <div className="flex justify-between items-start mb-1">
-                      <h4 className="text-[14px] font-bold text-[#1a233a]">Kraft Liner 150 GSM</h4>
-                      <span className="inline-flex px-2 py-0.5 bg-[#dcfce7] text-[#16a34a] text-[10px] font-medium rounded-full">Approved</span>
-                    </div>
-                    <div className="text-[11px] text-gray-400 mb-1.5">RM-PAP-1150</div>
+            {/* Tab Content - Reel Specification */}
+            {activeTab === 'Reel Specification' && (() => {
+              const q = reelSearch.trim().toLowerCase();
+              const filtered = reelSpecs.filter((r) => !q || [r.reelCode, r.reelSpec, r.paperType]
+                .some((x) => String(x || '').toLowerCase().includes(q)));
+              const totalPages = Math.max(1, Math.ceil(filtered.length / REEL_PAGE_SIZE));
+              const page = Math.min(reelPage, totalPages);
+              const start = (page - 1) * REEL_PAGE_SIZE;
+              const pageRows = filtered.slice(start, start + REEL_PAGE_SIZE);
 
-                    <div className="text-[12px] text-[#1a233a] font-medium mb-2 leading-relaxed">
-                      GSM Range: 140-160<br />
-                      Reel Width: 900-1250mm
+              return (
+                <div className="bg-white rounded-[16px] border border-gray-100 shadow-sm p-5">
+                  <div className="flex items-center justify-between gap-4 mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-[10px] bg-gradient-to-br from-[#ff3b30] to-[#b82db8] flex items-center justify-center text-white shadow-sm">
+                        <Package className="w-5 h-5" />
+                      </div>
+                      <h3 className="text-[16px] font-bold text-[#1a233a]">Reel Specification</h3>
+                      <span className="text-[13px] font-medium text-gray-500">{filtered.length} Specifications</span>
                     </div>
-
-                    <div className="mt-auto">
-                      <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-[11px] text-gray-500 font-medium">Quality Score</span>
-                        <span className="text-[11px] font-bold text-[#1a233a]">96%</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#16a34a] rounded-full" style={{ width: '96%' }}></div>
-                      </div>
+                    <div className="relative w-[280px]">
+                      <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                      <input
+                        type="text"
+                        value={reelSearch}
+                        onChange={(e) => { setReelSearch(e.target.value); setReelPage(1); }}
+                        placeholder="Search reel code or type"
+                        className="w-full pl-9 pr-3 py-2 text-[12px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                      />
                     </div>
                   </div>
 
-                  {/* Card 2 */}
-                  <div className="bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm flex flex-col hover:border-[#ea580c] hover:shadow-md transition-all cursor-pointer">
-                    <div className="flex justify-between items-start mb-1">
-                      <h4 className="text-[14px] font-bold text-[#1a233a]">Fluting Medium 120 GSM</h4>
-                      <span className="inline-flex px-2 py-0.5 bg-[#dcfce7] text-[#16a34a] text-[10px] font-medium rounded-full">Approved</span>
+                  <div className="border border-gray-100 rounded-xl overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-[13px] whitespace-nowrap">
+                        <thead>
+                          <tr className="text-[#1a233a] font-medium border-b border-gray-100">
+                            <th className="py-4 pl-5 pr-4">Reel Code</th>
+                            <th className="py-4 px-4">Reel Specification</th>
+                            <th className="py-4 px-4">Paper Type</th>
+                            <th className="py-4 px-4">Paper GSM</th>
+                            <th className="py-4 px-4">Reel Width</th>
+                            <th className="py-4 pl-4 pr-5">Reel BF</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-[#1a233a]">
+                          {pageRows.length === 0 && (
+                            <tr><td colSpan="6" className="py-8 text-center text-gray-400">No reel specifications found.</td></tr>
+                          )}
+                          {pageRows.map((reel, idx) => (
+                            <tr key={`${reel.reelId}-${idx}`} className="border-b border-gray-50 hover:bg-gray-50/60 transition-colors">
+                              <td className="py-3.5 pl-5 pr-4 font-bold">{reel.reelCode || '-'}</td>
+                              <td className="py-3.5 px-4">
+                                <span className="inline-flex px-3 py-1 rounded-md bg-[#eff6ff] border border-[#bfdbfe] text-[#2563eb] text-[12px] font-bold">{reel.reelSpec || '-'}</span>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <span className="inline-flex px-3 py-1 rounded-md bg-[#eff6ff] border border-[#bfdbfe] text-[#2563eb] text-[12px] font-bold">{reel.paperType || '-'}</span>
+                              </td>
+                              <td className="py-3.5 px-4 text-gray-700">{reel.paperGsm ?? '-'}</td>
+                              <td className="py-3.5 px-4 text-gray-700">{reel.reelWidth ?? '-'}</td>
+                              <td className="py-3.5 pl-4 pr-5 text-gray-700">{reel.reelBf ?? '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                    <div className="text-[11px] text-gray-400 mb-1.5">RM-PAP-1120</div>
 
-                    <div className="text-[12px] text-[#1a233a] font-medium mb-2 leading-relaxed">
-                      GSM Range: 100-140<br />
-                      Reel Width: 900-1250mm
-                    </div>
-
-                    <div className="mt-auto">
-                      <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-[11px] text-gray-500 font-medium">Quality Score</span>
-                        <span className="text-[11px] font-bold text-[#1a233a]">96%</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#16a34a] rounded-full" style={{ width: '96%' }}></div>
+                    <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100 text-[12px] text-gray-500">
+                      <span>
+                        Showing <b className="text-[#1a233a]">{filtered.length === 0 ? 0 : start + 1}</b> to <b className="text-[#1a233a]">{start + pageRows.length}</b> of <b className="text-[#1a233a]">{filtered.length}</b> specifications
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReelPage(Math.max(1, page - 1))}
+                          disabled={page <= 1}
+                          className="w-9 h-9 rounded-lg border border-gray-100 text-gray-500 hover:bg-gray-50 disabled:opacity-40"
+                        >
+                          ‹
+                        </button>
+                        <span className="w-9 h-9 rounded-lg border border-[#8b5cf6] text-[#7c3aed] font-medium flex items-center justify-center">{page}</span>
+                        <button
+                          type="button"
+                          onClick={() => setReelPage(Math.min(totalPages, page + 1))}
+                          disabled={page >= totalPages}
+                          className="w-9 h-9 rounded-lg border border-gray-100 text-gray-500 hover:bg-gray-50 disabled:opacity-40"
+                        >
+                          ›
+                        </button>
                       </div>
                     </div>
                   </div>
-
-                  {/* Card 3 */}
-                  <div className="bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm flex flex-col hover:border-[#ea580c] hover:shadow-md transition-all cursor-pointer">
-                    <div className="flex justify-between items-start mb-1">
-                      <h4 className="text-[14px] font-bold text-[#1a233a] pr-2">Test Linear 100 GSM<br />(Recycled)</h4>
-                      <span className="inline-flex px-2 py-0.5 bg-[#ffedd5] text-[#d97706] text-[10px] font-medium rounded-full whitespace-nowrap shrink-0">Under Evaluation</span>
-                    </div>
-                    <div className="text-[11px] text-gray-400 mb-1.5">RM-PAP-1120</div>
-
-                    <div className="text-[12px] text-[#1a233a] font-medium mb-2 leading-relaxed">
-                      GSM Range: 100-140<br />
-                      Reel Width: 900-1250mm
-                    </div>
-
-                    <div className="mt-auto">
-                      <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-[11px] text-gray-500 font-medium">Quality Score</span>
-                        <span className="text-[11px] font-bold text-[#1a233a]">78%</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#d97706] rounded-full" style={{ width: '78%' }}></div>
-                      </div>
-                    </div>
-                  </div>
-
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
 
             {/* Tab Content - Order History */}
@@ -536,79 +652,31 @@ const VendorDetailsPage = () => {
                           <th className="py-3 px-3">Quantity</th>
                           <th className="py-3 px-3">Value</th>
                           <th className="py-3 px-3">Delivery Status</th>
-                          <th className="py-3 pr-4 lg:pr-5 pl-3">QC Status</th>
+                          <th className="py-3 pr-4 lg:pr-5 pl-3">Expected Delivery</th>
                         </tr>
                       </thead>
                       <tbody className="text-[#1a233a]">
-                        <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                          <td className="py-3 pl-4 lg:pl-5 pr-3 font-medium">PO-2026-2210</td>
-                          <td className="py-3 px-3 font-medium text-gray-600">20-Jul-2026</td>
-                          <td className="py-3 px-3 font-medium text-gray-700">Kraft Liner 150 GSM</td>
-                          <td className="py-3 px-3 font-bold">8.4 T</td>
-                          <td className="py-3 px-3 font-medium">₹4,45,000</td>
-                          <td className="py-3 px-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Received</span>
-                          </td>
-                          <td className="py-3 pr-4 lg:pr-5 pl-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Passed</span>
-                          </td>
-                        </tr>
-
-                        <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                          <td className="py-3 pl-4 lg:pl-5 pr-3 font-medium">PO-2026-2175</td>
-                          <td className="py-3 px-3 font-medium text-gray-600">15-Jul-2026</td>
-                          <td className="py-3 px-3 font-medium text-gray-700">Fluting Medium 120 GSM</td>
-                          <td className="py-3 px-3 font-bold">6.1 T</td>
-                          <td className="py-3 px-3 font-medium">₹2,50,000</td>
-                          <td className="py-3 px-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Received</span>
-                          </td>
-                          <td className="py-3 pr-4 lg:pr-5 pl-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Passed</span>
-                          </td>
-                        </tr>
-
-                        <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                          <td className="py-3 pl-4 lg:pl-5 pr-3 font-medium">PO-2026-2140</td>
-                          <td className="py-3 px-3 font-medium text-gray-600">02-Jul-2026</td>
-                          <td className="py-3 px-3 font-medium text-gray-700">Kraft Linear 150 GSM</td>
-                          <td className="py-3 px-3 font-bold">10.2 T</td>
-                          <td className="py-3 px-3 font-medium">₹5,40,000</td>
-                          <td className="py-3 px-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Received</span>
-                          </td>
-                          <td className="py-3 pr-4 lg:pr-5 pl-3">
-                            <span className="inline-flex px-3 py-1 bg-[#ffedd5] text-[#d97706] text-[10px] font-bold rounded-full">Minor Deviation</span>
-                          </td>
-                        </tr>
-
-                        <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                          <td className="py-3 pl-4 lg:pl-5 pr-3 font-medium">PO-2026-2098</td>
-                          <td className="py-3 px-3 font-medium text-gray-600">18-Jun-2026</td>
-                          <td className="py-3 px-3 font-medium text-gray-700">Test Linear 100 GSM</td>
-                          <td className="py-3 px-3 font-bold">4.0 T</td>
-                          <td className="py-3 px-3 font-medium">₹1,60,000</td>
-                          <td className="py-3 px-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Received</span>
-                          </td>
-                          <td className="py-3 pr-4 lg:pr-5 pl-3">
-                            <span className="inline-flex px-3 py-1 bg-[#fee2e2] text-[#ef4444] text-[10px] font-bold rounded-full">Rejected - Moisture</span>
-                          </td>
-                        </tr>
-
-                        <tr className="hover:bg-gray-50 transition-colors">
-                          <td className="py-3 pl-4 lg:pl-5 pr-3 font-medium">PO-2026-2044</td>
-                          <td className="py-3 px-3 font-medium text-gray-600">29-May-2026</td>
-                          <td className="py-3 px-3 font-medium text-gray-700">Kraft Liner 150 GSM</td>
-                          <td className="py-3 px-3 font-bold">9.6 T</td>
-                          <td className="py-3 px-3 font-medium">₹5,08,000</td>
-                          <td className="py-3 px-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Received</span>
-                          </td>
-                          <td className="py-3 pr-4 lg:pr-5 pl-3">
-                            <span className="inline-flex px-3 py-1 bg-[#dcfce7] text-[#16a34a] text-[10px] font-bold rounded-full">Passed</span>
-                          </td>
-                        </tr>
+                        {orderHistory.length === 0 && (
+                          <tr><td colSpan="7" className="py-8 text-center text-gray-400">No purchase orders found for this vendor.</td></tr>
+                        )}
+                        {orderHistory.map((order, idx) => {
+                          const statusKey = String(order.deliveryStatus || 'PENDING').toUpperCase();
+                          return (
+                            <tr key={order.poItemId || `${order.purchaseOrderId}-${idx}`} className="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors">
+                              <td className="py-3 pl-4 lg:pl-5 pr-3 font-medium">{order.poNumber || order.orderNumber || '-'}</td>
+                              <td className="py-3 px-3 font-medium text-gray-600">{formatDate(order.poDate)}</td>
+                              <td className="py-3 px-3 font-medium text-gray-700">{order.reelSpec || order.materialDescription || '-'}</td>
+                              <td className="py-3 px-3 font-bold">{Number(order.quantity || 0).toLocaleString('en-IN')}</td>
+                              <td className="py-3 px-3 font-medium">{formatMoney(order.totalAmount ?? order.value, vendor.currencyCode)}</td>
+                              <td className="py-3 px-3">
+                                <span className={`inline-flex px-3 py-1 text-[10px] font-bold rounded-full ${DELIVERY_STATUS_STYLE[statusKey] || 'bg-gray-100 text-gray-500'}`}>
+                                  {formatStatusLabel(order.deliveryStatus)}
+                                </span>
+                              </td>
+                              <td className="py-3 pr-4 lg:pr-5 pl-3 font-medium text-gray-600">{formatDate(order.expectedDeliveryDate)}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

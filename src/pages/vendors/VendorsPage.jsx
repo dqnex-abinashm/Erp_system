@@ -43,6 +43,18 @@ const loadColumns = () => {
   return DEFAULT_COLUMNS;
 };
 
+const CURRENCY_SYMBOLS = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED ', AUD: 'A$', CAD: 'C$' };
+
+// Shows an amount in the vendor's own currency
+const formatMoney = (value, code = 'INR') => {
+  const c = code || 'INR';
+  const symbol = CURRENCY_SYMBOLS[c] !== undefined ? CURRENCY_SYMBOLS[c] : `${c} `;
+  return `${symbol}${Number(value || 0).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
+
 const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key;
 
 const statusLabel = (s) =>
@@ -202,8 +214,8 @@ const VendorsPage = () => {
         return (
           <td key={key} className={cell}>
             {vendor.payable !== undefined
-              ? `₹${Number(vendor.payable).toFixed(2)}`
-              : vendor.payables || '₹0.00'}
+              ? formatMoney(vendor.payable, vendor.currencyCode)
+              : vendor.payables || formatMoney(0, vendor.currencyCode)}
           </td>
         );
       case 'status':

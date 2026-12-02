@@ -54,15 +54,30 @@ const CreateInventoryItemPage = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  // Reel items are named automatically: PaperType-Size-GSM-BFxx (e.g. NS-260-180-BF18).
+  const autoReelName = [
+    formData.reelType.trim(),
+    formData.reelSize.trim(),
+    formData.reelGsm.trim(),
+    formData.reelBf.trim() ? `BF${formData.reelBf.trim()}` : ''
+  ].filter(Boolean).join('-');
+
+  const isAutoName = category === 'Reel';
+  const itemNameValue = isAutoName ? autoReelName : formData.itemName;
+
   const handleSave = async () => {
     try {
-      if (!formData.itemName || !category) {
+      if (isAutoName && !(formData.reelType.trim() && formData.reelSize.trim() && formData.reelGsm.trim() && formData.reelBf.trim())) {
+        alert('Please fill Paper Type, Size, GSM and BF to generate the item name.');
+        return;
+      }
+      if (!itemNameValue || !category) {
         alert('Name and Category are required!');
         return;
       }
       setIsLoading(true);
       const payload = {
-        itemName: formData.itemName,
+        itemName: itemNameValue,
         itemDesc: formData.itemDesc,
         category: category,
         unit: formData.unit,
@@ -190,7 +205,15 @@ const CreateInventoryItemPage = () => {
                     <label className="block text-[13px] font-bold text-[#1a233a] mb-1.5">
                       Name <span className="text-red-500">*</span>
                     </label>
-                    <input name="itemName" value={formData.itemName} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm px-3 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                    <input
+                      name="itemName"
+                      value={itemNameValue}
+                      onChange={handleChange}
+                      readOnly={isAutoName}
+                      type="text"
+                      placeholder={isAutoName ? 'Auto-generated from specification' : ''}
+                      className={`w-full border border-gray-200 rounded-md shadow-sm px-3 py-2 text-[13px] focus:outline-none focus:border-blue-500 ${isAutoName ? 'bg-gray-50 text-[#1a233a] font-semibold cursor-not-allowed' : 'bg-white'}`}
+                    />
                   </div>
                   
                   <div>
@@ -342,15 +365,24 @@ const CreateInventoryItemPage = () => {
                         </div>
                         <div>
                           <label className="block text-[13px] font-bold text-[#1a233a] mb-2">Size</label>
-                          <input name="reelSize" value={formData.reelSize} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm px-3 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                          <div className="relative">
+                            <input name="reelSize" value={formData.reelSize} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm pl-3 pr-12 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-gray-400 pointer-events-none">cm</span>
+                          </div>
                         </div>
                         <div>
                           <label className="block text-[13px] font-bold text-[#1a233a] mb-2">GSM</label>
-                          <input name="reelGsm" value={formData.reelGsm} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm px-3 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                          <div className="relative">
+                            <input name="reelGsm" value={formData.reelGsm} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm pl-3 pr-12 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-gray-400 pointer-events-none">GSM</span>
+                          </div>
                         </div>
                         <div>
                           <label className="block text-[13px] font-bold text-[#1a233a] mb-2">BF</label>
-                          <input name="reelBf" value={formData.reelBf} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm px-3 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                          <div className="relative">
+                            <input name="reelBf" value={formData.reelBf} onChange={handleChange} type="text" className="w-full border border-gray-200 rounded-md shadow-sm pl-3 pr-12 py-2 text-[13px] focus:outline-none focus:border-blue-500 bg-white" />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-gray-400 pointer-events-none">BF</span>
+                          </div>
                         </div>
                       </>
                     )}

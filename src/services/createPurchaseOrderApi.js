@@ -27,3 +27,20 @@ export const createPurchaseOrder = async (poData) => {
 
     return result;
 };
+
+// Reels / glue master list used by "Item Details" in Create Purchase Order.
+export const getReelSpecifications = async () => {
+    const response = await fetch(
+        `${API_BASE_URL}/purchase-orders/reel-specifications`
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.message || 'Failed to fetch reel specifications'
+        );
+    }
+
+    return result;
+};
