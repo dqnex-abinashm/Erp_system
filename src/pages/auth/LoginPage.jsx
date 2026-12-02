@@ -3,23 +3,32 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { canAccessPath, getDefaultRoute } from '../../utils/rolePermissions';
 import logoImg from '../../assets/logo.png';
-import { 
-  Mail, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  ArrowRight, 
-  ShieldCheck, 
+import loginHeroImg from '../../assets/login-hero.jpg';
+import {
+  Eye,
+  EyeOff,
   AlertCircle,
-  KeyRound,
   CheckCircle2,
-  Building2,
-  Cpu,
-  Layers,
   ArrowLeft,
   RotateCw,
-  Sparkles
+  Sparkles,
+  TrendingDown,
+  Settings,
+  Home,
+  Lightbulb,
+  X,
 } from 'lucide-react';
+
+const CorrugatedStackIcon = () => (
+  <svg viewBox="0 0 48 48" className="w-11 h-11 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 31L24 39L42 31V35L24 43L6 35V31Z" fill="#B5835A" />
+    <path d="M6 31L24 23L42 31L24 39L6 31Z" fill="#D4A373" />
+    <path d="M6 23L24 31L42 23V27L24 35L6 27V23Z" fill="#A67449" />
+    <path d="M6 23L24 15L42 23L24 31L6 23Z" fill="#DDA15E" />
+    <path d="M6 15L24 23L42 15V19L24 27L6 19V15Z" fill="#B5835A" />
+    <path d="M6 15L24 7L42 15L24 23L6 15Z" fill="#E9C496" />
+  </svg>
+);
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -28,6 +37,7 @@ const LoginPage = () => {
 
   // Step state: 1 = Email + Password, 2 = OTP Verification
   const [step, setStep] = useState(1);
+  const [showNotification, setShowNotification] = useState(true);
 
   // Form states
   const [email, setEmail] = useState(() => location.state?.email || '');
@@ -104,7 +114,6 @@ const LoginPage = () => {
         setLatestDevOtp(result.data.devOtp);
       }
       setInfoMessage(`A 6-digit security code has been sent to ${email}`);
-      // Focus first OTP input
       setTimeout(() => {
         otpInputRefs.current[0]?.focus();
       }, 150);
@@ -115,14 +124,12 @@ const LoginPage = () => {
 
   // Handle OTP digit changes
   const handleOtpChange = (index, value) => {
-    // Only allow single numeric digit
     const cleaned = value.replace(/\D/g, '').slice(-1);
     const newDigits = [...otpDigits];
     newDigits[index] = cleaned;
     setOtpDigits(newDigits);
     setError('');
 
-    // Auto-advance to next box
     if (cleaned && index < 5) {
       otpInputRefs.current[index + 1]?.focus();
     }
@@ -207,411 +214,337 @@ const LoginPage = () => {
     }
   };
 
-  // Auto-fill credentials in step 1
-  const handleQuickFillCredentials = () => {
-    setEmail('admin@gmail.com');
-    setPassword('Admin@123');
+  const handleSupportNotice = (type) => {
     setError('');
+    if (type === 'forgot') {
+      setInfoMessage('Please contact your ERP administrator to receive a new password setup link via email.');
+    } else {
+      setInfoMessage('New workspace accounts are provisioned by your administrator in User Management.');
+    }
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-[#0f172a] text-slate-100 relative overflow-hidden font-sans">
-      {/* Decorative ambient glows */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 left-1/3 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen w-full flex bg-white text-slate-900 font-sans overflow-hidden">
+      {/* Left Column — Full-Bleed Visual Showcase */}
+      <div className="hidden lg:flex lg:w-[59%] relative overflow-hidden bg-slate-950 flex-col justify-end">
+        <img
+          src={loginHeroImg}
+          alt="Corrnex ERP Workspace"
+          className="absolute inset-0 w-full h-full object-cover object-center select-none"
+        />
 
-      {/* Left Column - Enterprise Info & Branding */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 lg:p-16 border-r border-slate-800/80 bg-gradient-to-b from-slate-900/80 via-slate-900/40 to-slate-950/90 relative z-10">
-        <div>
-          {/* Logo & Brand */}
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-white/10 p-1.5 flex items-center justify-center shadow-lg border border-white/10 backdrop-blur-md">
-              <img src={logoImg} alt="ORRNEX" className="w-full h-full object-contain" />
+        {/* Subtle legibility gradient */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10 pointer-events-none" />
+
+        {/* Floating Speech-Bubble ERP Notification Card */}
+        {showNotification && (
+          <div className="absolute right-[7%] xl:right-[10%] bottom-[31%] z-20 w-[300px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/80 p-4 text-slate-900">
+            <button
+              type="button"
+              onClick={() => setShowNotification(false)}
+              aria-label="Close notification"
+              className="absolute top-3 right-3 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-start gap-3 pr-4">
+              <div className="mt-0.5">
+                <CorrugatedStackIcon />
+              </div>
+              <div>
+                <h3 className="text-[15px] font-bold text-slate-900 leading-tight">
+                  ERP Notification
+                </h3>
+                <p className="text-[12px] text-slate-600 mt-1 leading-snug">
+                  Your corrugation operations are safe and secure.
+                </p>
+                <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-700">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  System Active
+                </div>
+              </div>
             </div>
-            <div>
-              <div className="text-2xl font-black tracking-tight leading-none">
-                <span className="text-white">ORR</span>
-                <span className="text-amber-500">NEX</span>
-              </div>
-              <div className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase mt-1">
-                Industrial ERP Solutions
-              </div>
+
+            {/* Speech-bubble pointer */}
+            <div className="absolute -bottom-2 right-16 w-4 h-4 bg-white/95 rotate-45 rounded-[2px]" />
+          </div>
+        )}
+
+        {/* Bottom-Left Headline & Highlights */}
+        <div className="relative z-10 p-10 xl:p-12 text-white max-w-2xl">
+          <h1 className="text-3xl xl:text-[36px] font-semibold tracking-tight leading-[1.2]">
+            Everything Your Business Needs.
+            <br />
+            All In One Place.
+          </h1>
+
+          <div className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3 text-[13px] font-medium text-white/95 max-w-md">
+            <div className="flex items-center gap-2.5">
+              <TrendingDown className="w-4 h-4 text-white/90 shrink-0" strokeWidth={2} />
+              <span>Wastage Reduction</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Settings className="w-4 h-4 text-white/90 shrink-0" strokeWidth={2} />
+              <span>Operational Efficiency</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Home className="w-4 h-4 text-white/90 shrink-0" strokeWidth={2} />
+              <span>Smarter Planning</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Lightbulb className="w-4 h-4 text-white/90 shrink-0" strokeWidth={2} />
+              <span>Smarter Decisions</span>
             </div>
           </div>
-
-          <div className="mt-20">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold mb-6">
-              <ShieldCheck className="w-4 h-4 text-blue-400" />
-              Secure 2-Factor Authentication
-            </div>
-
-            <h1 className="text-4xl xl:text-5xl font-extrabold text-white tracking-tight leading-tight">
-              Enterprise Grade Security & ERP Orchestration.
-            </h1>
-            <p className="mt-5 text-base text-slate-300 leading-relaxed max-w-lg">
-              Corrugation production, multi-plant inventory, customer accounts, machine utilization, and billing protected by two-factor verification.
-            </p>
-
-            {/* Feature Highlights */}
-            <div className="mt-10 space-y-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Layers className="w-4 h-4 text-blue-400" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-white">Full Supply Chain & Material Control</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">Real-time roll paper inventory, GSM calculations, and wastage controls.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Cpu className="w-4 h-4 text-amber-400" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-white">Real-time Machine Monitoring</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">Corrugator speeds, maintenance alarms, and shift-wise production targets.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Building2 className="w-4 h-4 text-emerald-400" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-white">Centralized Sales & Procurement</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">Integrated quotes, tax invoices, purchase orders, and vendor statements.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer info */}
-        <div className="pt-8 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
-          <span>&copy; {new Date().getFullYear()} ORRNEX ERP. All rights reserved.</span>
-          <span className="flex items-center gap-1.5 text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Protected by OTP 2FA
-          </span>
         </div>
       </div>
 
-      {/* Right Column - Multi-Step Login Card */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative z-10">
-        <div className="w-full max-w-md">
-          {/* Mobile Header */}
-          <div className="flex lg:hidden items-center justify-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-white/10 p-1 flex items-center justify-center shadow-lg border border-white/10">
-              <img src={logoImg} alt="ORRNEX" className="w-full h-full object-contain" />
+      {/* Right Column — Clean White Login Panel */}
+      <div className="w-full lg:w-[41%] bg-[#fafafa] flex flex-col justify-between px-7 py-8 sm:px-12 lg:px-14 overflow-y-auto">
+        {/* Top Mobile Brand Header */}
+        <div className="flex lg:hidden items-center justify-center mb-4">
+          <img src={logoImg} alt="Corrnex ERP" className="h-8 w-auto object-contain" />
+        </div>
+        <div className="hidden lg:block h-4" />
+
+        {/* Centered Form Container */}
+        <div className="w-full max-w-[380px] mx-auto my-auto py-4">
+          {/* Error Banner */}
+          {error && (
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-rose-700 text-xs sm:text-[13px]">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+              <div className="flex-1 font-medium">{error}</div>
             </div>
-            <div className="text-2xl font-black tracking-tight leading-none">
-              <span className="text-white">ORR</span>
-              <span className="text-amber-500">NEX</span>
+          )}
+
+          {/* Info Banner */}
+          {infoMessage && (
+            <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-emerald-800 text-xs sm:text-[13px]">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="flex-1 font-medium">{infoMessage}</div>
             </div>
-          </div>
+          )}
 
-          {/* Form Card */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-8 sm:p-10 shadow-2xl backdrop-blur-xl">
-            {/* Step Indicators */}
-            <div className="flex items-center justify-between mb-8 pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  step === 1 ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                }`}>
-                  {step > 1 ? '✓' : '1'}
-                </span>
-                <span className={`text-xs font-semibold ${step === 1 ? 'text-white' : 'text-slate-400'}`}>
-                  Credentials
-                </span>
-              </div>
+          {/* STEP 1: EMAIL & PASSWORD */}
+          {step === 1 && (
+            <div>
+              <h2 className="text-[28px] sm:text-[32px] font-bold text-[#111827] tracking-tight leading-tight">
+                Welcome back!
+              </h2>
+              <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
+                Sign in to your workspace and manage your business operations from one place.
+              </p>
 
-              <div className="w-12 h-0.5 bg-slate-800" />
-
-              <div className="flex items-center gap-2">
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  step === 2 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
-                }`}>
-                  2
-                </span>
-                <span className={`text-xs font-semibold ${step === 2 ? 'text-white' : 'text-slate-500'}`}>
-                  Email OTP
-                </span>
-              </div>
-            </div>
-
-            {/* Error Banner */}
-            {error && (
-              <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-3 text-rose-300 text-sm animate-in fade-in duration-200">
-                <AlertCircle className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" />
-                <div className="flex-1 font-medium">{error}</div>
-              </div>
-            )}
-
-            {/* Info Banner */}
-            {infoMessage && (
-              <div className="mb-6 p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-start gap-3 text-blue-300 text-sm animate-in fade-in duration-200">
-                <CheckCircle2 className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
-                <div className="flex-1 font-medium">{infoMessage}</div>
-              </div>
-            )}
-
-            {/* ======================================================== */}
-            {/* STEP 1: EMAIL & PASSWORD                                 */}
-            {/* ======================================================== */}
-            {step === 1 && (
-              <div>
-                <div className="mb-6">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    Sign in to ERP
-                  </h2>
-                  <p className="text-sm text-slate-400 mt-2">
-                    Enter your email and password to receive an OTP code.
-                  </p>
+              <form onSubmit={handleCredentialsSubmit} className="mt-7 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Email address
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    autoComplete="email"
+                    required
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#a31073] focus:ring-2 focus:ring-[#a31073]/15 transition-all"
+                  />
                 </div>
 
-                {/* Quick-Fill Credentials Helper */}
-                <div className="mb-6 p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/60 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 overflow-hidden">
-                    <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
-                      <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                    </div>
-                    <div className="text-xs truncate">
-                      <div className="text-slate-300 font-medium truncate">
-                        <span className="text-slate-400">User:</span> admin@gmail.com
-                      </div>
-                      <div className="text-slate-400 text-[11px] truncate">
-                        <span>Pass:</span> Admin@123
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleQuickFillCredentials}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all shadow-sm flex items-center gap-1 flex-shrink-0 cursor-pointer active:scale-95"
-                  >
-                    Auto-fill
-                  </button>
-                </div>
-
-                <form onSubmit={handleCredentialsSubmit} className="space-y-5">
-                  {/* Email */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Mail className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="admin@gmail.com"
-                        autoComplete="email"
-                        required
-                        className="w-full pl-10 pr-4 py-3 bg-slate-950/60 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Password */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
-                        Password
-                      </label>
-                      <span className="text-xs text-slate-400 hover:text-amber-400 transition-colors cursor-pointer">
-                        Forgot password?
-                      </span>
-                    </div>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Lock className="w-4 h-4" />
-                      </div>
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        autoComplete="current-password"
-                        required
-                        className="w-full pl-10 pr-11 py-3 bg-slate-950/60 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Remember Me */}
-                  <div className="flex items-center justify-between pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-700 text-amber-500 focus:ring-amber-500/20 bg-slate-950 cursor-pointer accent-amber-500"
-                      />
-                      <span className="text-xs text-slate-300 font-medium">Keep me signed in</span>
-                    </label>
-                  </div>
-
-                  {/* Continue Button */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || loading}
-                    className="w-full mt-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 active:from-amber-600 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {isSubmitting || loading ? (
-                      <>
-                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        Sending OTP...
-                      </>
-                    ) : (
-                      <>
-                        Send Verification Code
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                </form>
-              </div>
-            )}
-
-            {/* ======================================================== */}
-            {/* STEP 2: 6-DIGIT OTP VERIFICATION                         */}
-            {/* ======================================================== */}
-            {step === 2 && (
-              <div>
-                <div className="mb-6">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep(1);
-                      setError('');
-                      setInfoMessage('');
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors mb-3 cursor-pointer"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Back to credentials
-                  </button>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    Enter Email OTP
-                  </h2>
-                  <p className="text-sm text-slate-400 mt-2">
-                    Enter the 6-digit code sent to <span className="text-amber-400 font-medium">{email}</span>.
-                  </p>
-                </div>
-
-                {/* OTP Demo/Dev helper pill */}
-                {latestDevOtp && (
-                  <div className="mb-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                      <div className="text-xs">
-                        <span className="text-slate-400">Security Code: </span>
-                        <span className="font-mono font-bold text-amber-300 tracking-wider text-sm">{latestDevOtp}</span>
-                      </div>
-                    </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      autoComplete="current-password"
+                      required
+                      className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#a31073] focus:ring-2 focus:ring-[#a31073]/15 transition-all"
+                    />
                     <button
                       type="button"
-                      onClick={handleAutoFillOtp}
-                      className="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                     >
-                      Fill OTP
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                )}
+                </div>
 
-                <form onSubmit={handleOtpSubmit} className="space-y-6">
-                  {/* 6 Digit Input Boxes */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3 text-center">
-                      6-Digit Security Code
-                    </label>
-                    <div className="flex justify-between gap-2 sm:gap-3" onPaste={handleOtpPaste}>
-                      {otpDigits.map((digit, idx) => (
-                        <input
-                          key={idx}
-                          ref={(el) => (otpInputRefs.current[idx] = el)}
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={1}
-                          value={digit}
-                          onChange={(e) => handleOtpChange(idx, e.target.value)}
-                          onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                          className={`w-12 h-14 sm:w-14 sm:h-16 text-center text-xl sm:text-2xl font-bold rounded-xl border bg-slate-950/80 text-white focus:outline-none transition-all ${
-                            digit
-                              ? 'border-amber-500 ring-2 ring-amber-500/20'
-                              : 'border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20'
-                          }`}
-                        />
-                      ))}
+                <div className="flex items-center justify-between pt-0.5">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-slate-300 accent-[#a31073] cursor-pointer"
+                    />
+                    <span className="text-xs text-slate-500 font-medium">Remember me</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSupportNotice('forgot')}
+                    className="text-xs font-bold text-slate-800 hover:text-[#a31073] transition-colors cursor-pointer"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || loading}
+                  className="w-full mt-2 py-2.5 px-4 rounded-lg bg-gradient-to-r from-[#c8004b] via-[#a31073] to-[#7c1d96] hover:opacity-95 active:opacity-90 text-white font-semibold text-sm shadow-md shadow-[#a31073]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting || loading ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Sending OTP...
+                    </>
+                  ) : (
+                    'Sign In'
+                  )}
+                </button>
+              </form>
+
+              <p className="mt-5 text-xs text-slate-500">
+                Need Access?{' '}
+                <button
+                  type="button"
+                  onClick={() => handleSupportNotice('access')}
+                  className="font-bold text-slate-900 underline underline-offset-2 hover:text-[#a31073] transition-colors cursor-pointer"
+                >
+                  Contact Your Administrator
+                </button>
+              </p>
+            </div>
+          )}
+
+          {/* STEP 2: 6-DIGIT OTP VERIFICATION */}
+          {step === 2 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep(1);
+                  setError('');
+                  setInfoMessage('');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors mb-4 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to sign in
+              </button>
+
+              <h2 className="text-[26px] sm:text-[30px] font-bold text-[#111827] tracking-tight leading-tight">
+                Verify Email OTP
+              </h2>
+              <p className="text-[13px] text-slate-500 mt-1.5">
+                Enter the 6-digit security code sent to{' '}
+                <span className="font-semibold text-slate-800">{email}</span>.
+              </p>
+
+              {latestDevOtp && (
+                <div className="mt-5 p-3 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#a31073] shrink-0" />
+                    <div className="text-xs">
+                      <span className="text-slate-600">Security Code: </span>
+                      <span className="font-mono font-bold text-[#a31073] tracking-wider text-sm">{latestDevOtp}</span>
                     </div>
                   </div>
-
-                  {/* Resend Timer & Action */}
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="text-slate-400">
-                      Didn't get the code?
-                    </span>
-                    {canResend ? (
-                      <button
-                        type="button"
-                        onClick={handleResend}
-                        disabled={isSubmitting}
-                        className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <RotateCw className="w-3 h-3" />
-                        Resend OTP
-                      </button>
-                    ) : (
-                      <span className="text-slate-500 font-medium">
-                        Resend in <span className="text-slate-300 font-mono font-semibold">{countdown}s</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Verify Button */}
                   <button
-                    type="submit"
-                    disabled={isSubmitting || loading || otpDigits.join('').length !== 6}
-                    className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 active:from-amber-600 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    type="button"
+                    onClick={handleAutoFillOtp}
+                    className="px-2.5 py-1 rounded-md bg-[#a31073] hover:bg-[#8c0d62] text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    {isSubmitting || loading ? (
-                      <>
-                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        Verifying Code...
-                      </>
-                    ) : (
-                      <>
-                        Verify & Open Dashboard
-                        <CheckCircle2 className="w-4 h-4" />
-                      </>
-                    )}
+                    Fill OTP
                   </button>
-                </form>
-              </div>
-            )}
-          </div>
+                </div>
+              )}
 
-          <div className="mt-8 text-center text-xs text-slate-500">
-            Protected by Enterprise 2-Factor Authentication
+              <form onSubmit={handleOtpSubmit} className="mt-6 space-y-5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-2.5">
+                    6-Digit Security Code
+                  </label>
+                  <div className="flex justify-between gap-2" onPaste={handleOtpPaste}>
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => (otpInputRefs.current[idx] = el)}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        className={`w-11 h-12 sm:w-12 sm:h-13 text-center text-lg sm:text-xl font-bold rounded-lg border bg-white text-slate-900 focus:outline-none transition-all ${
+                          digit
+                            ? 'border-[#a31073] ring-2 ring-[#a31073]/15'
+                            : 'border-slate-200 focus:border-[#a31073] focus:ring-2 focus:ring-[#a31073]/15'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500">Didn't get the code?</span>
+                  {canResend ? (
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-1.5 text-[#a31073] hover:text-[#7c1d96] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCw className="w-3 h-3" />
+                      Resend OTP
+                    </button>
+                  ) : (
+                    <span className="text-slate-500 font-medium">
+                      Resend in <span className="text-slate-800 font-mono font-semibold">{countdown}s</span>
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || loading || otpDigits.join('').length !== 6}
+                  className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-[#c8004b] via-[#a31073] to-[#7c1d96] hover:opacity-95 active:opacity-90 text-white font-semibold text-sm shadow-md shadow-[#a31073]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting || loading ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Verifying Code...
+                    </>
+                  ) : (
+                    'Verify & Sign In'
+                  )}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Subtle Footer */}
+        <div className="w-full max-w-[380px] mx-auto pt-6 flex items-center justify-between text-[11px] text-slate-400">
+          <span>&copy; {new Date().getFullYear()} ORRNEX</span>
+          <div className="flex items-center gap-4">
+            <span className="hover:text-slate-600 cursor-pointer">Privacy Policy</span>
+            <span className="hover:text-slate-600 cursor-pointer">Terms of Service</span>
           </div>
         </div>
       </div>
