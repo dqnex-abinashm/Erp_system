@@ -90,6 +90,43 @@ export const authApi = {
   },
 
   /**
+   * Verify password setup token from welcome email
+   */
+  verifySetupToken: async (token) => {
+    try {
+      const response = await axios.get(`${BASE_URL}/auth/setup-password/verify`, {
+        params: { token },
+        timeout: 8000,
+      });
+      return response.data;
+    } catch (err) {
+      if (err.response?.data?.message) {
+        throw new Error(err.response.data.message);
+      }
+      throw new Error(err.message || 'Invalid or expired setup link');
+    }
+  },
+
+  /**
+   * Complete password setup using one-time setup token
+   */
+  completePasswordSetup: async (token, password, confirmPassword) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/auth/setup-password`,
+        { token, password, confirmPassword },
+        { timeout: 8000 }
+      );
+      return response.data;
+    } catch (err) {
+      if (err.response?.data?.message) {
+        throw new Error(err.response.data.message);
+      }
+      throw new Error(err.message || 'Failed to set password');
+    }
+  },
+
+  /**
    * Logout active backend session
    */
   logout: async (token) => {

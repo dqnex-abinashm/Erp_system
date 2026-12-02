@@ -104,4 +104,20 @@ export const userManagementApi = {
       throw extractError(err, 'Failed to delete user');
     }
   },
+
+  resendSetupLink: async (id) => {
+    try {
+      const res = await axios.post(
+        `${BASE_URL}/users/${id}/resend-setup-link`,
+        {},
+        {
+          headers: getAuthHeaders(),
+          timeout: 10000,
+        }
+      );
+      return res.data;
+    } catch (err) {
+      throw extractError(err, 'Failed to send password setup email');
+    }
+  },
 };

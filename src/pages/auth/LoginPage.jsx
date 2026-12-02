@@ -30,7 +30,7 @@ const LoginPage = () => {
   const [step, setStep] = useState(1);
 
   // Form states
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => location.state?.email || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -43,7 +43,7 @@ const LoginPage = () => {
 
   // Status & Feedback
   const [error, setError] = useState('');
-  const [infoMessage, setInfoMessage] = useState('');
+  const [infoMessage, setInfoMessage] = useState(() => location.state?.message || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const otpInputRefs = useRef([]);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Plus, Filter, MoreHorizontal, Edit2, X, ChevronDown, Trash2 } from 'lucide-react';
+import { Plus, Filter, MoreHorizontal, Edit2, X, ChevronDown, Trash2, Mail } from 'lucide-react';
 import { userManagementApi } from '../../services/userManagementApi';
 
 const DEFAULT_DEPARTMENTS = ['Sales', 'Purchase', 'Operation', 'Production', 'Accounts'];
@@ -50,6 +50,7 @@ const UserManagementPage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [formError, setFormError] = useState('');
   const [activeTab, setActiveTab] = useState('User');
   const [showDrawer, setShowDrawer] = useState(false);
@@ -169,13 +170,20 @@ const UserManagementPage = () => {
     };
 
     setSaving(true);
+    setSuccessMsg('');
     try {
       if (editingUserId) {
         const updated = await userManagementApi.updateUser(editingUserId, payload);
         setUsers((prev) => prev.map((u) => (u.id === editingUserId ? updated : u)));
+        setSuccessMsg(`User "${updated.name}" updated successfully.`);
       } else {
         const created = await userManagementApi.createUser(payload);
         setUsers((prev) => [created, ...prev]);
+        setSuccessMsg(
+          created.welcomeEmailSent
+            ? `Account created for ${created.name}. Welcome & Set Password link sent to ${created.email}.`
+            : `Account created for ${created.name} (SMTP unavailable — check backend console for setup link).`
+        );
       }
       setShowDrawer(false);
       setFormData(defaultForm);
@@ -185,6 +193,17 @@ const UserManagementPage = () => {
       setFormError(err.message || 'Failed to save user');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleResendSetupLink = async (user) => {
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await userManagementApi.resendSetupLink(user.id);
+      setSuccessMsg(res.message || `Password setup link sent to ${user.email}.`);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to resend setup link');
     }
   };
 
@@ -224,6 +243,15 @@ const UserManagementPage = () => {
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-xl text-xs font-medium flex items-center justify-between">
           <span>{errorMsg}</span>
           <button onClick={() => setErrorMsg('')} className="text-red-500 hover:text-red-700">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2 rounded-xl text-xs font-medium flex items-center justify-between">
+          <span>{successMsg}</span>
+          <button onClick={() => setSuccessMsg('')} className="text-emerald-600 hover:text-emerald-800">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -342,6 +370,14 @@ const UserManagementPage = () => {
                         </td>
                         <td className="px-6 py-3.5 text-center">
                           <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleResendSetupLink(user)}
+                              title="Send / Resend Password Setup Email"
+                              className="text-gray-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                            >
+                              <Mail className="w-4 h-4" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(user)}
@@ -566,7 +602,7 @@ const UserManagementPage = () => {
                       type="password"
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      placeholder={editingUserId ? 'Leave blank to keep' : 'Default: Welcome@123'}
+                      placeholder={editingUserId ? 'Leave blank to keep' : 'Optional (sent via email link)'}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[13px] text-[#1a233a] focus:outline-none focus:border-[#8b5cf6] transition-colors"
                     />
                   </div>

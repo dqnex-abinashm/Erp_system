@@ -47,6 +47,7 @@ import PackageDetailsPage from './pages/supply-chain/Packagedetailspage';
 import CreateShipmentPage from './pages/supply-chain/Createshipmentpage';
 import ShipmentDetailsPage from './pages/supply-chain/Shipmentdetailspage';
 import LoginPage from './pages/auth/LoginPage';
+import SetupPasswordPage from './pages/auth/SetupPasswordPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import RoleRoute from './components/auth/RoleRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -56,8 +57,10 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public Authentication Route */}
+          {/* Public Authentication Routes */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/setup-password" element={<SetupPasswordPage />} />
+          <Route path="/reset-password" element={<SetupPasswordPage />} />
 
           {/* Protected Application Routes */}
           <Route element={<ProtectedRoute />}>
