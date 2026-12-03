@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { canAccessPath, getDefaultRoute } from '../../utils/rolePermissions';
 import logoImg from '../../assets/logo.png';
-import loginHeroImg from '../../assets/login-hero.jpg';
+import loginHeroImg from '../../assets/loginIMG.png';
 import {
   Eye,
   EyeOff,
@@ -16,19 +16,7 @@ import {
   Settings,
   Home,
   Lightbulb,
-  X,
 } from 'lucide-react';
-
-const CorrugatedStackIcon = () => (
-  <svg viewBox="0 0 48 48" className="w-11 h-11 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M6 31L24 39L42 31V35L24 43L6 35V31Z" fill="#B5835A" />
-    <path d="M6 31L24 23L42 31L24 39L6 31Z" fill="#D4A373" />
-    <path d="M6 23L24 31L42 23V27L24 35L6 27V23Z" fill="#A67449" />
-    <path d="M6 23L24 15L42 23L24 31L6 23Z" fill="#DDA15E" />
-    <path d="M6 15L24 23L42 15V19L24 27L6 19V15Z" fill="#B5835A" />
-    <path d="M6 15L24 7L42 15L24 23L6 15Z" fill="#E9C496" />
-  </svg>
-);
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -37,7 +25,6 @@ const LoginPage = () => {
 
   // Step state: 1 = Email + Password, 2 = OTP Verification
   const [step, setStep] = useState(1);
-  const [showNotification, setShowNotification] = useState(true);
 
   // Form states
   const [email, setEmail] = useState(() => location.state?.email || '');
@@ -235,41 +222,6 @@ const LoginPage = () => {
 
         {/* Subtle legibility gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10 pointer-events-none" />
-
-        {/* Floating Speech-Bubble ERP Notification Card */}
-        {showNotification && (
-          <div className="absolute right-[7%] xl:right-[10%] bottom-[31%] z-20 w-[300px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/80 p-4 text-slate-900">
-            <button
-              type="button"
-              onClick={() => setShowNotification(false)}
-              aria-label="Close notification"
-              className="absolute top-3 right-3 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-start gap-3 pr-4">
-              <div className="mt-0.5">
-                <CorrugatedStackIcon />
-              </div>
-              <div>
-                <h3 className="text-[15px] font-bold text-slate-900 leading-tight">
-                  ERP Notification
-                </h3>
-                <p className="text-[12px] text-slate-600 mt-1 leading-snug">
-                  Your corrugation operations are safe and secure.
-                </p>
-                <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-700">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  System Active
-                </div>
-              </div>
-            </div>
-
-            {/* Speech-bubble pointer */}
-            <div className="absolute -bottom-2 right-16 w-4 h-4 bg-white/95 rotate-45 rounded-[2px]" />
-          </div>
-        )}
 
         {/* Bottom-Left Headline & Highlights */}
         <div className="relative z-10 p-10 xl:p-12 text-white max-w-2xl">

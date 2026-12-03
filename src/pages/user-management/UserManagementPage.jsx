@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Plus, Filter, MoreHorizontal, Edit2, X, ChevronDown, Trash2, Mail } from 'lucide-react';
+import { Plus, Filter, MoreHorizontal, Edit2, X, ChevronDown, Trash2, Mail, Eye, EyeOff } from 'lucide-react';
 import { userManagementApi } from '../../services/userManagementApi';
 
 const DEFAULT_DEPARTMENTS = ['Sales', 'Purchase', 'Operation', 'Production', 'Accounts'];
@@ -55,6 +55,7 @@ const UserManagementPage = () => {
   const [activeTab, setActiveTab] = useState('User');
   const [showDrawer, setShowDrawer] = useState(false);
   const [editingUserId, setEditingUserId] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState(defaultForm);
 
   const loadData = useCallback(async () => {
@@ -100,6 +101,7 @@ const UserManagementPage = () => {
   const handleOpenNew = () => {
     setEditingUserId(null);
     setFormError('');
+    setShowPassword(false);
     setFormData(defaultForm);
     setShowDrawer(true);
   };
@@ -107,6 +109,7 @@ const UserManagementPage = () => {
   const handleOpenEdit = (user) => {
     setEditingUserId(user.id);
     setFormError('');
+    setShowPassword(false);
     setFormData({
       firstName: user.firstName || '',
       lastName: user.lastName || '',
@@ -181,8 +184,8 @@ const UserManagementPage = () => {
         setUsers((prev) => [created, ...prev]);
         setSuccessMsg(
           created.welcomeEmailSent
-            ? `Account created for ${created.name}. Welcome & Set Password link sent to ${created.email}.`
-            : `Account created for ${created.name} (SMTP unavailable — check backend console for setup link).`
+            ? `Account created for ${created.name}. Login email & password sent to ${created.email}.`
+            : `Account created for ${created.name} (SMTP unavailable — check backend console).`
         );
       }
       setShowDrawer(false);
@@ -479,7 +482,7 @@ const UserManagementPage = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveUser} className="flex-1 flex flex-col overflow-hidden">
+            <form onSubmit={handleSaveUser} autoComplete="off" className="flex-1 flex flex-col overflow-hidden">
               <div className="flex-1 overflow-y-auto p-8 custom-scrollbar space-y-5">
                 {formError && (
                   <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-xs font-medium">
@@ -537,6 +540,8 @@ const UserManagementPage = () => {
                     </label>
                     <input
                       type="text"
+                      name="erp_new_user_username"
+                      autoComplete="off"
                       value={formData.username}
                       onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                       placeholder="Auto if empty"
@@ -553,6 +558,8 @@ const UserManagementPage = () => {
                     </label>
                     <input
                       type="email"
+                      name="erp_new_user_email"
+                      autoComplete="off"
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -598,13 +605,24 @@ const UserManagementPage = () => {
                     <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
                       {editingUserId ? 'New Password' : 'Password'}
                     </label>
-                    <input
-                      type="password"
-                      value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      placeholder={editingUserId ? 'Leave blank to keep' : 'Optional (sent via email link)'}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[13px] text-[#1a233a] focus:outline-none focus:border-[#8b5cf6] transition-colors"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        name="erp_new_user_password"
+                        autoComplete="new-password"
+                        value={formData.password}
+                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                        placeholder={editingUserId ? 'Leave blank to keep' : 'Auto-generated if blank'}
+                        className="w-full border border-gray-200 rounded-lg pl-3 pr-9 py-2 text-[13px] text-[#1a233a] focus:outline-none focus:border-[#8b5cf6] transition-colors"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
