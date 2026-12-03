@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { canAccessPath, getDefaultRoute } from '../../utils/rolePermissions';
+import { getDefaultRoute } from '../../utils/rolePermissions';
 import logoImg from '../../assets/logo.png';
 import loginHeroImg from '../../assets/loginIMG.png';
 import {
@@ -17,6 +17,38 @@ import {
   Home,
   Lightbulb,
 } from 'lucide-react';
+
+const LOGO_W = 2170;
+const LOGO_H = 724;
+const LOGO_FULL = { x: 280, y: 150, w: 1610, h: 400 };
+
+const BrandLogo = ({ height = 38 }) => {
+  const scale = height / LOGO_FULL.h;
+  return (
+    <div
+      style={{
+        width: LOGO_FULL.w * scale,
+        height,
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
+      <img
+        src={logoImg}
+        alt="Corrnex ERP"
+        draggable={false}
+        style={{
+          position: 'absolute',
+          left: -LOGO_FULL.x * scale,
+          top: -LOGO_FULL.y * scale,
+          width: LOGO_W * scale,
+          height: LOGO_H * scale,
+          maxWidth: 'none',
+        }}
+      />
+    </div>
+  );
+};
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -44,17 +76,13 @@ const LoginPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const otpInputRefs = useRef([]);
-  const from = location.state?.from?.pathname || '/';
 
-  // Redirect if already logged in
+  // Redirect if already logged in — always open first item in user's sidebar
   useEffect(() => {
     if (isAuthenticated && user) {
-      const target = from && from !== '/' && canAccessPath(user, from)
-        ? from
-        : getDefaultRoute(user) || '/';
-      navigate(target, { replace: true });
+      navigate(getDefaultRoute(user) || '/', { replace: true });
     }
-  }, [isAuthenticated, user, navigate, from]);
+  }, [isAuthenticated, user, navigate]);
 
   // Resend countdown timer
   useEffect(() => {
@@ -92,7 +120,9 @@ const LoginPage = () => {
     const result = await initiateLogin(email, password);
     setIsSubmitting(false);
 
-    if (result.success && result.requiresOtp) {
+    if (result.success && !result.requiresOtp && result.data?.user) {
+      navigate(getDefaultRoute(result.data.user) || '/', { replace: true });
+    } else if (result.success && result.requiresOtp) {
       setStep(2);
       setCountdown(45);
       setCanResend(false);
@@ -170,10 +200,7 @@ const LoginPage = () => {
 
     if (result.success) {
       const loggedUser = result.user || user;
-      const target = from && from !== '/' && canAccessPath(loggedUser, from)
-        ? from
-        : getDefaultRoute(loggedUser) || '/';
-      navigate(target, { replace: true });
+      navigate(getDefaultRoute(loggedUser) || '/', { replace: true });
     } else {
       setError(result.message || 'Invalid or expired OTP code. Please try again.');
     }
@@ -211,7 +238,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-white text-slate-900 font-sans overflow-hidden">
+    <div className="h-screen w-full flex bg-white text-slate-900 font-sans overflow-hidden">
       {/* Left Column — Full-Bleed Visual Showcase */}
       <div className="hidden lg:flex lg:w-[59%] relative overflow-hidden bg-slate-950 flex-col justify-end">
         <img
@@ -253,18 +280,16 @@ const LoginPage = () => {
       </div>
 
       {/* Right Column — Clean White Login Panel */}
-      <div className="w-full lg:w-[41%] bg-[#fafafa] flex flex-col justify-between px-7 py-8 sm:px-12 lg:px-14 overflow-y-auto">
-        {/* Top Mobile Brand Header */}
-        <div className="flex lg:hidden items-center justify-center mb-4">
-          <img src={logoImg} alt="Corrnex ERP" className="h-8 w-auto object-contain" />
-        </div>
-        <div className="hidden lg:block h-4" />
-
+      <div className="w-full lg:w-[41%] h-full bg-white flex flex-col justify-between px-7 py-5 sm:px-10 lg:px-12 overflow-y-auto">
         {/* Centered Form Container */}
-        <div className="w-full max-w-[380px] mx-auto my-auto py-4">
+        <div className="w-full max-w-[380px] mx-auto my-auto py-2">
+          {/* Brand Logo above Welcome back! */}
+          <div className="mb-4">
+            <BrandLogo height={32} />
+          </div>
           {/* Error Banner */}
           {error && (
-            <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-rose-700 text-xs sm:text-[13px]">
+            <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-rose-700 text-xs sm:text-[13px]">
               <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
               <div className="flex-1 font-medium">{error}</div>
             </div>
@@ -272,7 +297,7 @@ const LoginPage = () => {
 
           {/* Info Banner */}
           {infoMessage && (
-            <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-emerald-800 text-xs sm:text-[13px]">
+            <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-emerald-800 text-xs sm:text-[13px]">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="flex-1 font-medium">{infoMessage}</div>
             </div>
@@ -281,14 +306,14 @@ const LoginPage = () => {
           {/* STEP 1: EMAIL & PASSWORD */}
           {step === 1 && (
             <div>
-              <h2 className="text-[28px] sm:text-[32px] font-bold text-[#111827] tracking-tight leading-tight">
+              <h2 className="text-[26px] sm:text-[30px] font-bold text-[#111827] tracking-tight leading-tight">
                 Welcome back!
               </h2>
               <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
                 Sign in to your workspace and manage your business operations from one place.
               </p>
 
-              <form onSubmit={handleCredentialsSubmit} className="mt-7 space-y-4">
+              <form onSubmit={handleCredentialsSubmit} className="mt-6 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Email address
@@ -391,22 +416,22 @@ const LoginPage = () => {
                   setError('');
                   setInfoMessage('');
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors mb-4 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors mb-2.5 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to sign in
               </button>
 
-              <h2 className="text-[26px] sm:text-[30px] font-bold text-[#111827] tracking-tight leading-tight">
+              <h2 className="text-[24px] sm:text-[28px] font-bold text-[#111827] tracking-tight leading-tight">
                 Verify Email OTP
               </h2>
-              <p className="text-[13px] text-slate-500 mt-1.5">
+              <p className="text-[13px] text-slate-500 mt-1">
                 Enter the 6-digit security code sent to{' '}
                 <span className="font-semibold text-slate-800">{email}</span>.
               </p>
 
               {latestDevOtp && (
-                <div className="mt-5 p-3 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-between gap-3">
+                <div className="mt-3.5 px-3 py-2.5 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#a31073] shrink-0" />
                     <div className="text-xs">
@@ -424,9 +449,9 @@ const LoginPage = () => {
                 </div>
               )}
 
-              <form onSubmit={handleOtpSubmit} className="mt-6 space-y-5">
+              <form onSubmit={handleOtpSubmit} className="mt-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-2.5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-2">
                     6-Digit Security Code
                   </label>
                   <div className="flex justify-between gap-2" onPaste={handleOtpPaste}>
@@ -440,7 +465,7 @@ const LoginPage = () => {
                         value={digit}
                         onChange={(e) => handleOtpChange(idx, e.target.value)}
                         onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                        className={`w-11 h-12 sm:w-12 sm:h-13 text-center text-lg sm:text-xl font-bold rounded-lg border bg-white text-slate-900 focus:outline-none transition-all ${
+                        className={`w-11 h-11 sm:w-12 sm:h-12 text-center text-lg sm:text-xl font-bold rounded-lg border bg-white text-slate-900 focus:outline-none transition-all ${
                           digit
                             ? 'border-[#a31073] ring-2 ring-[#a31073]/15'
                             : 'border-slate-200 focus:border-[#a31073] focus:ring-2 focus:ring-[#a31073]/15'
@@ -492,7 +517,7 @@ const LoginPage = () => {
         </div>
 
         {/* Bottom Subtle Footer */}
-        <div className="w-full max-w-[380px] mx-auto pt-6 flex items-center justify-between text-[11px] text-slate-400">
+        <div className="w-full max-w-[380px] mx-auto pt-3 flex items-center justify-between text-[11px] text-slate-400">
           <span>&copy; {new Date().getFullYear()} ORRNEX</span>
           <div className="flex items-center gap-4">
             <span className="hover:text-slate-600 cursor-pointer">Privacy Policy</span>

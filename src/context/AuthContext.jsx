@@ -41,13 +41,23 @@ export const AuthProvider = ({ children }) => {
     };
   }, [token]);
 
+  const persistSession = (loggedUser, authToken) => {
+    setUser(loggedUser);
+    setToken(authToken);
+    localStorage.setItem('erp_auth_user', JSON.stringify(loggedUser));
+    localStorage.setItem('erp_auth_token', authToken);
+  };
+
   /**
-   * Step 1: Validate credentials and request OTP
+   * Step 1: Validate credentials (direct login for Admin, OTP for other roles)
    */
   const initiateLogin = async (email, password) => {
     setLoading(true);
     try {
       const result = await authApi.login(email, password);
+      if (result.success && !result.requiresOtp && result.data?.token && result.data?.user) {
+        persistSession(result.data.user, result.data.token);
+      }
       return result;
     } catch (error) {
       return {
@@ -67,13 +77,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await authApi.verifyOtp(email, otp);
       if (result.success && result.data) {
-        const loggedUser = result.data.user;
-        const authToken = result.data.token;
-        setUser(loggedUser);
-        setToken(authToken);
-        localStorage.setItem('erp_auth_user', JSON.stringify(loggedUser));
-        localStorage.setItem('erp_auth_token', authToken);
-        return { success: true, user: loggedUser };
+        persistSession(result.data.user, result.data.token);
+        return { success: true, user: result.data.user };
       }
       return { success: false, message: result.message || 'OTP verification failed' };
     } catch (error) {
